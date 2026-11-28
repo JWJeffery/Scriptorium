@@ -10,8 +10,10 @@ export type WidgetResult<T> =
   | { status: "not-connected"; setup: string; action?: WidgetAction }
   | { status: "error"; message: string; action?: WidgetAction };
 
+export type WidgetContext = { timeZone: string };
+
 export type Widget<T> = {
   id: string;
   title: string;
-  load: () => Promise<WidgetResult<T>>;
+  load: (context: WidgetContext) => Promise<WidgetResult<T>>;
 };

@@ -30,7 +30,7 @@ export async function loadEvents(token: string, nowMs: number): Promise<GoogleEv
 export const calendarWidget: Widget<CalendarData> = {
   id: "calendar",
   title: "Calendar and heads-up",
-  load: async () => {
+  load: async ({ timeZone }) => {
     if (!googleConfigured()) {
       return { status: "not-connected", setup: "Google is not set up on this server yet. It needs a Google client ID and secret (see docs/DASHBOARD_PLAN.md)." };
     }
@@ -40,7 +40,7 @@ export const calendarWidget: Widget<CalendarData> = {
     try {
       const nowMs = Date.now();
       const events = await loadEvents(await accessToken(), nowMs);
-      return { status: "ready", data: buildCalendar(events, nowMs, process.env.DASHBOARD_TIMEZONE || "America/New_York") };
+      return { status: "ready", data: buildCalendar(events, nowMs, timeZone) };
     } catch (error) {
       if (error instanceof GoogleReconnectNeeded) {
         return { status: "error", message: "Google no longer accepts the saved sign-in. Connect again to continue.", action: { label: "Reconnect Google Calendar", href: "/api/google/start" } };

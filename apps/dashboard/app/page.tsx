@@ -1,14 +1,17 @@
+import { cookies } from "next/headers";
+import { resolveTimeZone, TZ_COOKIE, zoneAbbreviation } from "../lib/timezone";
 import { todayWidgets } from "../lib/widgets/registry";
 import type { CalendarData } from "../lib/calendar-format";
-import type { WidgetResult } from "../lib/widgets/types";
+import type { WidgetContext, WidgetResult } from "../lib/widgets/types";
 import CalendarCard from "./calendar-card";
 import LogoutButton from "./logout-button";
+import TimezoneSync from "./timezone-sync";
 
 export const dynamic = "force-dynamic";
 
-async function loadSafely(load: () => Promise<WidgetResult<unknown>>): Promise<WidgetResult<unknown>> {
+async function loadSafely(load: (context: WidgetContext) => Promise<WidgetResult<unknown>>, context: WidgetContext): Promise<WidgetResult<unknown>> {
   try {
-    return await load();
+    return await load(context);
   } catch {
     return { status: "error", message: "This source could not be loaded." };
   }
@@ -22,15 +25,17 @@ const NOTICES: Record<string, string> = {
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
   const { google } = await searchParams;
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: process.env.DASHBOARD_TIMEZONE || "America/New_York" });
-  const results = await Promise.all(todayWidgets.map(async (widget) => ({ widget, result: await loadSafely(widget.load) })));
+  const timeZone = resolveTimeZone((await cookies()).get(TZ_COOKIE)?.value);
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone });
+  const results = await Promise.all(todayWidgets.map(async (widget) => ({ widget, result: await loadSafely(widget.load, { timeZone }) })));
 
   return (
     <main>
+      <TimezoneSync used={timeZone} />
       <header className="top">
         <div>
           <h1>Today</h1>
-          <div className="date">{today}</div>
+          <div className="date">{today} · {zoneAbbreviation(timeZone)}</div>
         </div>
         <LogoutButton />
       </header>
