@@ -1,7 +1,7 @@
 // Checks the dashboard's calendar grouping against known events and a fixed clock.
 //   node --experimental-strip-types scripts/verify-dashboard-calendar.mjs
 import assert from "node:assert/strict";
-import { buildCalendar, dayKey } from "../apps/dashboard/lib/calendar-format.ts";
+import { buildCalendar, cleanLocation, dayKey } from "../apps/dashboard/lib/calendar-format.ts";
 import { HOME_TIME_ZONE, homeTimeZone, resolveTimeZone, zoneAbbreviation } from "../apps/dashboard/lib/timezone.ts";
 
 const tz = "America/New_York";
@@ -71,4 +71,18 @@ const late = [{ id: "l", summary: "late", start: { dateTime: "2026-12-01T06:30:0
 assert.equal(buildCalendar(late, when, "America/Los_Angeles").days.find((d) => d.events.length).date, "2026-11-30");
 assert.equal(buildCalendar(late, when, "America/New_York").days.find((d) => d.events.length).date, "2026-12-01", "a late meeting lands on the next day for someone further east");
 
-console.log("Dashboard calendar verified: day grouping in the owner's time zone, all-day and multi-day events, cancelled and out-of-range events dropped, heads-up window, daylight-saving change, device time zone with safe fallback.");
+// Places: meeting links (which can carry passcodes) never show; long addresses are shortened.
+assert.equal(cleanLocation("https://salkeizsd.zoom.us/j/83620592245?pwd=Q1g4UFhPbGRPdm1xMk9hcjFKanNLQT09"), "Online meeting");
+assert.equal(cleanLocation("Microsoft Teams Meeting"), "Microsoft Teams Meeting", "a plain name is kept");
+assert.equal(cleanLocation("Room 4, https://zoom.us/j/1?pwd=abc"), "Room 4", "a link next to a real place is dropped, the place kept");
+assert.equal(cleanLocation("Join: https://teams.microsoft.com/l/meetup-join/xyz"), "Join", "text around a link is kept without the link");
+assert.equal(cleanLocation("zoom.us/j/123"), "Online meeting", "a bare meeting address is recognised too");
+assert.equal(cleanLocation("   "), undefined);
+assert.equal(cleanLocation(undefined), undefined);
+const longPlace = "1107 Douglas Fir Board Room (1260 NW Waterhouse Ave, Beaverton, OR 97006, United States)";
+assert.ok(cleanLocation(longPlace).length <= 60 && cleanLocation(longPlace).endsWith("…"), "a long address is shortened");
+const withZoom = buildCalendar([{ id: "z", summary: "Safety meeting", location: "https://x.zoom.us/j/1?pwd=SECRET", start: { dateTime: "2026-11-27T22:00:00Z" }, end: { dateTime: "2026-11-27T23:00:00Z" } }], now, tz);
+assert.equal(withZoom.days[1].events[0].location, "Online meeting");
+assert.ok(!JSON.stringify(withZoom).includes("SECRET"), "the passcode is nowhere in what the page receives");
+
+console.log("Dashboard calendar verified: day grouping in the owner's time zone, all-day and multi-day events, cancelled and out-of-range events dropped, heads-up window, daylight-saving change, device time zone with safe fallback, meeting links hidden.");

@@ -29,6 +29,23 @@ export type CalEvent = {
 export type DayGroup = { date: string; label: string; events: CalEvent[] };
 export type CalendarData = { days: DayGroup[]; headsUp: CalEvent[] };
 
+/**
+ * What to show as an event's place. Web addresses (Zoom, Teams, Meet links, often carrying meeting passcodes)
+ * become "Online meeting" so a passcode never sits on screen; long addresses are shortened.
+ */
+export function cleanLocation(raw: string | undefined): string | undefined {
+  const text = raw?.replace(/\s+/g, " ").trim();
+  if (!text) return undefined;
+  const meetingAddress = /\b(?:[\w-]+\.)*(?:zoom\.us|zoomgov\.com|teams\.microsoft\.com|meet\.google\.com|webex\.com)\S*/gi;
+  const rest = text
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(meetingAddress, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,;:·-]+|[\s,;:·-]+$/g, "");
+  if (!rest) return "Online meeting"; // only a link was there
+  return rest.length > 60 ? `${rest.slice(0, 59).trimEnd()}…` : rest;
+}
+
 export const DAYS_SHOWN = 7;
 export const HEADS_UP_HOURS = 24;
 
@@ -77,7 +94,7 @@ export function buildCalendar(events: GoogleEvent[], nowMs: number, timeZone: st
   for (const raw of events) {
     if (raw.status === "cancelled") continue;
     const title = raw.summary?.trim() || "(No title)";
-    const base = { id: raw.id ?? `${title}-${raw.start?.dateTime ?? raw.start?.date}`, title, location: raw.location, link: raw.htmlLink, calendar: raw.calendar };
+    const base = { id: raw.id ?? `${title}-${raw.start?.dateTime ?? raw.start?.date}`, title, location: cleanLocation(raw.location), link: raw.htmlLink, calendar: raw.calendar };
     if (raw.start?.date && !raw.start.dateTime) {
       const event: CalEvent = { ...base, allDay: true, timeLabel: "All day", past: false, startMs: Date.parse(`${raw.start.date}T00:00:00Z`) };
       for (const key of allDayKeys(raw.start.date, raw.end?.date)) add(key, event);
