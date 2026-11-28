@@ -8,7 +8,7 @@ database or login with Scriptorium.
 
 Live at https://dashboard.jwjeffery.org: sign-in gate, Today page, cards for Calendar, Email, Daily Office,
 To-do and Scriptorium. Scriptorium's link is live. The Calendar card is built (read-only Google sign-in,
-events grouped by day in DASHBOARD_TIMEZONE, a 24-hour heads-up) and needs the Google setup below.
+events grouped by day in the time zone of the device you view it on, falling back to DASHBOARD_TIMEZONE (default America/Los_Angeles), a 24-hour heads-up) and needs the Google setup below.
 
 Run locally (from the repo root):
 

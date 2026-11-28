@@ -2,6 +2,7 @@
 //   node --experimental-strip-types scripts/verify-dashboard-calendar.mjs
 import assert from "node:assert/strict";
 import { buildCalendar, dayKey } from "../apps/dashboard/lib/calendar-format.ts";
+import { HOME_TIME_ZONE, homeTimeZone, resolveTimeZone, zoneAbbreviation } from "../apps/dashboard/lib/timezone.ts";
 
 const tz = "America/New_York";
 // Thursday 26 Nov 2026, 10:00 in New York (15:00 UTC).
@@ -42,4 +43,32 @@ assert.deepEqual(buildCalendar([], now, tz).days.map((d) => [d.label, d.events.l
 const dst = buildCalendar([{ id: "x", summary: "x", start: { dateTime: "2026-11-02T15:00:00Z" } }], Date.parse("2026-10-31T15:00:00Z"), tz);
 assert.deepEqual(dst.days.map((d) => d.date), ["2026-10-31", "2026-11-02"]);
 
-console.log("Dashboard calendar verified: day grouping in the owner's time zone, all-day and multi-day events, cancelled and out-of-range events dropped, heads-up window, daylight-saving change.");
+// Time zones: the device's zone (from the cookie) wins; anything missing or invalid falls back to the home zone.
+delete process.env.DASHBOARD_TIMEZONE;
+assert.equal(homeTimeZone(), HOME_TIME_ZONE);
+assert.equal(resolveTimeZone("America/Denver"), "America/Denver", "a valid device zone is used");
+assert.equal(resolveTimeZone("America%2FDenver"), "America/Denver", "a URL-encoded cookie value is understood");
+assert.equal(resolveTimeZone(undefined), HOME_TIME_ZONE, "no cookie: home zone");
+for (const bad of ["", "Not/AZone", "x".repeat(200), "../../etc/passwd", "%E0%A4%A"]) {
+  assert.doesNotThrow(() => resolveTimeZone(bad), `a bad cookie (${bad.slice(0, 12)}) never crashes the page`);
+  assert.equal(resolveTimeZone(bad), HOME_TIME_ZONE, `a bad cookie (${bad.slice(0, 12)}) falls back to the home zone`);
+}
+process.env.DASHBOARD_TIMEZONE = "America/New_York";
+assert.equal(resolveTimeZone(undefined), "America/New_York", "DASHBOARD_TIMEZONE sets the home zone");
+process.env.DASHBOARD_TIMEZONE = "garbage";
+assert.equal(resolveTimeZone(undefined), HOME_TIME_ZONE, "an invalid DASHBOARD_TIMEZONE falls back safely");
+assert.equal(zoneAbbreviation("America/Denver", new Date("2026-11-28T18:00:00Z")), "MST");
+assert.equal(zoneAbbreviation("America/Los_Angeles", new Date("2026-11-28T18:00:00Z")), "PST");
+
+// One meeting, two places: 2:30 PM in Oregon is 3:30 PM in Utah, and a late meeting can land on the next day.
+const meeting = [{ id: "m", summary: "1:1", start: { dateTime: "2026-11-30T22:30:00Z" }, end: { dateTime: "2026-11-30T23:00:00Z" } }];
+const when = Date.parse("2026-11-29T20:00:00Z");
+const pacific = buildCalendar(meeting, when, "America/Los_Angeles").days.find((d) => d.events.length);
+const mountain = buildCalendar(meeting, when, "America/Denver").days.find((d) => d.events.length);
+assert.equal(pacific.events[0].timeLabel, "2:30 PM");
+assert.equal(mountain.events[0].timeLabel, "3:30 PM", "the same meeting reads an hour later in Utah");
+const late = [{ id: "l", summary: "late", start: { dateTime: "2026-12-01T06:30:00Z" } }]; // 10:30 PM Nov 30 Pacific, 11:30 PM Mountain, 1:30 AM Dec 1 Eastern
+assert.equal(buildCalendar(late, when, "America/Los_Angeles").days.find((d) => d.events.length).date, "2026-11-30");
+assert.equal(buildCalendar(late, when, "America/New_York").days.find((d) => d.events.length).date, "2026-12-01", "a late meeting lands on the next day for someone further east");
+
+console.log("Dashboard calendar verified: day grouping in the owner's time zone, all-day and multi-day events, cancelled and out-of-range events dropped, heads-up window, daylight-saving change, device time zone with safe fallback.");
