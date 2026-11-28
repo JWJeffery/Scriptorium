@@ -1,16 +1,11 @@
 import { calendarWidget } from "./calendar";
+import { emailWidget } from "./email";
 import type { Widget, WidgetResult } from "./types";
 
 // First slice: the Today view. Each source below starts as "not connected" and is
 // replaced by a real connector one at a time (see docs/DASHBOARD_PLAN.md).
 
 const notConnected = (setup: string) => async (): Promise<WidgetResult<never>> => ({ status: "not-connected", setup });
-
-export const emailWidget: Widget<never> = {
-  id: "email",
-  title: "Important email",
-  load: notConnected("Connect Gmail and Spacemail (jwjeffery.org) to surface the messages that matter.")
-};
 
 export const liturgyWidget: Widget<never> = {
   id: "liturgy",
@@ -34,5 +29,5 @@ export const scriptoriumWidget: Widget<{ url: string }> = {
   }
 };
 
-export { calendarWidget };
+export { calendarWidget, emailWidget };
 export const todayWidgets = [calendarWidget, emailWidget, liturgyWidget, tasksWidget, scriptoriumWidget] as const;

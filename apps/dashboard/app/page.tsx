@@ -4,6 +4,8 @@ import { todayWidgets } from "../lib/widgets/registry";
 import type { CalendarData } from "../lib/calendar-format";
 import type { WidgetContext, WidgetResult } from "../lib/widgets/types";
 import CalendarCard from "./calendar-card";
+import EmailCard from "./email-card";
+import type { EmailData } from "../lib/widgets/email";
 import LogoutButton from "./logout-button";
 import TimezoneSync from "./timezone-sync";
 
@@ -37,7 +39,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <h1>Today</h1>
           <div className="date">{today} · {zoneAbbreviation(timeZone)}</div>
         </div>
-        <LogoutButton />
+        <div><a href="/settings">Settings</a> · <LogoutButton /></div>
       </header>
       {google && NOTICES[google] ? <p className="notice" role="status">{NOTICES[google]}</p> : null}
       <div className="grid">
@@ -46,6 +48,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <h2>{widget.title}</h2>
             {result.status === "ready" && widget.id === "calendar" ? (
               <CalendarCard data={result.data as CalendarData} />
+            ) : result.status === "ready" && widget.id === "email" ? (
+              <EmailCard data={result.data as EmailData} />
             ) : result.status === "ready" && widget.id === "scriptorium" ? (
               <>
                 <span className="badge ready">connected</span>

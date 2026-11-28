@@ -121,6 +121,9 @@ services:
       DASHBOARD_GOOGLE_CLIENT_ID: ${DASHBOARD_GOOGLE_CLIENT_ID:-}
       DASHBOARD_GOOGLE_CLIENT_SECRET: ${DASHBOARD_GOOGLE_CLIENT_SECRET:-}
       DASHBOARD_TIMEZONE: ${DASHBOARD_TIMEZONE:-America/Los_Angeles}
+      # Spacemail (jwjeffery.org) mailbox for the email card, read-only. Empty = the card says what is missing.
+      DASHBOARD_SPACEMAIL_USER: ${DASHBOARD_SPACEMAIL_USER:-}
+      DASHBOARD_SPACEMAIL_PASSWORD: ${DASHBOARD_SPACEMAIL_PASSWORD:-}
     volumes:
       - dashboard-data:/data
     healthcheck:

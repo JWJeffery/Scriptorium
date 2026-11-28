@@ -42,7 +42,7 @@ so one failing source never breaks the page.
 ## Next slices
 
 1. (built, needs the Google setup below) Google Calendar widget and heads-up. Refinement to come: what counts as "important" (colour, keyword).
-2. Gmail + Spacemail "important email" widget.
+2. (built, needs the email setup below) Email card for work Gmail and Spacemail: unread mail from your VIP list or with your words in the subject.
 3. Task store + MCP server (Claude and ChatGPT).
 4. Daily Office from the 1979 BCP.
 5. Universal Office stats and the Anglican Synaxarium workflow.
@@ -90,3 +90,25 @@ Docker volume (`dashboard-data`). Gmail will reuse the same sign-in later.
 Notes: if the dashboard password changes and `DASHBOARD_ENCRYPTION_KEY` is not set, reconnect Google once.
 Unverified: whether Google keeps the refresh token permanent for an unverified app in production; if the card
 ever says "Connect again", that is the cause to look at first.
+
+## Email card setup
+
+The card reads only the SENDER and SUBJECT of unread Inbox mail, never message bodies, and never marks anything read.
+
+**Work Gmail** (same Google sign-in as the calendar), permission `gmail.metadata` (headers and labels only):
+1. In the same Google Cloud project, enable the **Gmail API** (APIs & Services > Library).
+2. Google Auth Platform > Data Access > Add or remove scopes: add `.../auth/gmail.metadata`. Save.
+3. On the dashboard, press **Allow email access** on the email card (one more Google consent screen).
+   Your organization's Google administrator may block Gmail access for outside apps; the card says so if Google refuses.
+
+Google does not allow search syntax under this permission, so the dashboard examines the newest 40 unread Inbox messages
+and matches your lists itself. Words are matched in the subject only.
+
+**Spacemail** (`mail.spacemail.com`, port 993, TLS): save the mailbox login on the server as
+`DASHBOARD_SPACEMAIL_USER` and `DASHBOARD_SPACEMAIL_PASSWORD` in `.env.production`, then `docker compose ... up -d dashboard`.
+Read-only: the Inbox is opened read-only and only envelopes are fetched.
+
+**Who and what matters:** the dashboard's **Settings** page (`/settings`) holds the VIP list (an address, `@domain`, or part of a name)
+and the words (whole words, any capitalisation). Stored in `mail-settings.json` in the data volume, so updates keep it.
+
+Not yet verified against live services: the Gmail permission's behaviour with a real work account, and a real Spacemail login.

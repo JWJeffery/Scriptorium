@@ -4,7 +4,9 @@ import { deleteSecret, readSecret, writeSecret } from "./secret-store";
 // One Google sign-in serves every Google widget (Calendar now, Gmail later). The dashboard only ever
 // asks for READ-ONLY access, and keeps just the long-lived "refresh token", encrypted on disk.
 
-export const SCOPES = ["https://www.googleapis.com/auth/calendar.readonly"];
+export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+export const GMAIL_METADATA_SCOPE = "https://www.googleapis.com/auth/gmail.metadata"; // sender, subject, labels: never message bodies
+export const SCOPES = [CALENDAR_SCOPE, GMAIL_METADATA_SCOPE];
 const STORE = "google";
 
 type Stored = { refreshToken: string; scopes: string[]; connectedAt: string };
@@ -39,6 +41,12 @@ export async function connectWithCode(code: string) {
 
 export async function isConnected() {
   return (await readSecret<Stored>(STORE)) !== null;
+}
+
+/** The permissions Google actually granted (null = not connected). Lets each card say if its permission is missing. */
+export async function grantedScopes(): Promise<string[] | null> {
+  const stored = await readSecret<Stored>(STORE);
+  return stored ? stored.scopes : null;
 }
 
 export class GoogleReconnectNeeded extends Error {}

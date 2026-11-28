@@ -52,6 +52,12 @@ jobs:
       - name: Verify the dashboard's encrypted secret store
         run: node --experimental-strip-types scripts/verify-dashboard-secret-store.mjs
 
+      - name: Verify the dashboard's email matching
+        run: node --experimental-strip-types scripts/verify-dashboard-mail.mjs
+
+      - name: Verify the dashboard's Gmail reader and settings storage
+        run: node --experimental-strip-types scripts/verify-dashboard-mail-sources.mjs
+
       - name: Verify development ledger
         run: node scripts/verify-development-ledger.mjs
 
